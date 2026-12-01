@@ -3,8 +3,10 @@
 // POST /api/scores { start: true }          -> { round }   (call when a round starts)
 // POST /api/scores { round, first, last, score } -> { top, rank, best, you }
 const { randomUUID } = require("crypto");
-const BASE = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Vercel may add a prefix when it connects the store (e.g. LEADERBOARD_KV_REST_API_URL), so match on the ending.
+const env = end => process.env[Object.keys(process.env).find(k => k.endsWith(end) && !k.includes("READ_ONLY")) || ""];
+const BASE = env("KV_REST_API_URL") || env("UPSTASH_REDIS_REST_URL");
+const TOKEN = env("KV_REST_API_TOKEN") || env("UPSTASH_REDIS_REST_TOKEN");
 const ROUND_MS = 30000, MAX_SCORE = 150, TOP = 10, PER_HOUR = 600; // residence wifi shares one address, so the limit is generous
 const BLOCK = new Set("fuck fucker fucking shit cunt bitch slut whore cock pussy penis vagina dick rape rapist nazi hitler nigger nigga fag faggot retard tranny chink spic kike".split(" "));
 
