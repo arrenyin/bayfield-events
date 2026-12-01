@@ -1,7 +1,7 @@
 // Snowball fight: things pop up around the hill, hit them for points. Listens to snowball.js for throws.
 (() => {
 const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
-const ROUND = 30000, KEY = "bayfield-snowball-best";
+const ROUND = 30000, KEY = "bayfield-snowball-best", NAME = "bayfield-snowball-name";
 const KINDS = {
   snowman: { pts: 1, stay: 2300, art: '<path d="M14 40 4 32M50 40l10-8" stroke="#6b4128" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="58" r="19" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><circle cx="32" cy="32" r="14" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><path d="M20 42q12 7 24 0l1 6q-13 7-26 0Z" fill="#ffbd4a"/><path d="M42 46l6 12-7 2-4-12Z" fill="#ffbd4a"/><path d="M19 19h26v4H19zM23 5h18v15H23z" fill="#262a63"/><path d="M23 14h18v4H23z" fill="#ffbd4a"/><circle cx="27" cy="30" r="2" fill="#262a63"/><circle cx="37" cy="30" r="2" fill="#262a63"/><path d="m32 33 12 3-12 2Z" fill="#e8843c"/><circle cx="32" cy="57" r="2" fill="#262a63"/><circle cx="32" cy="65" r="2" fill="#262a63"/>' },
   penguin: { pts: 2, stay: 1700, art: '<path d="M12 46Q4 52 5 62L15 58ZM52 46q8 6 7 16l-10-4Z" fill="#262a63"/><path d="M32 8Q50 8 51 32L54 76H10l3-44Q14 8 32 8Z" fill="#33387e"/><path d="M32 40q15 2 16 20v16H16V60q1-18 16-20Z" fill="#fff"/><path d="M32 22q5-7 11-3 6 5 2 14-4 7-13 7t-13-7q-4-9 2-14 6-4 11 3Z" fill="#fff"/><circle cx="25" cy="27" r="2.600" fill="#1b1e50"/><circle cx="39" cy="27" r="2.600" fill="#1b1e50"/><path d="M26 32h12l-6 7Z" fill="#ffbd4a"/><path d="M14 41q18 8 36 0v6q-18 8-36 0Z" fill="#c7c8cd"/><path d="M42 47l5 12-7 1-3-12Z" fill="#c7c8cd"/>' },
@@ -9,7 +9,7 @@ const KINDS = {
 };
 const layer = document.createElement("div"); layer.className = "targets"; layer.setAttribute("aria-hidden", "true");
 const hud = $("hud"), status = $("gameStatus");
-let spots = [], live = [], playing = false, score = 0, ends = 0, nextAt = 0, best = 0, spawned = 0;
+let round = null, spots = [], live = [], playing = false, score = 0, ends = 0, nextAt = 0, best = 0, spawned = 0;
 try { best = +localStorage.getItem(KEY) || 0; } catch {}
 
 const meets = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
@@ -19,7 +19,7 @@ function survey() {
   box.append(layer); layer.replaceChildren(); live = [];
   const m = svg.getScreenCTM(), inv = m.inverse(), o = box.getBoundingClientRect(), half = innerWidth < 701 ? 25 : 30, tall = half * 2.25;
   const len = trail.getTotalLength(), track = Array.from({ length: 140 }, (_, i) => trail.getPointAtLength(len * i / 139).matrixTransform(m));
-  const blocks = [...box.querySelectorAll(".tree,.lodge,.stop"), ...document.querySelectorAll("#digits,#play,#nextName,.top,h1,#introText")].map(e => e.getBoundingClientRect());
+  const blocks = [...box.querySelectorAll(".tree,.lodge,.stop"), ...document.querySelectorAll("#digits,.gamebtns,#nextName,.top,h1,#introText")].map(e => e.getBoundingClientRect());
   spots = [];
   for (let y = o.top + tall; y < o.bottom - 6; y += 14) for (let x = Math.max(8, o.left) + half; x < Math.min(innerWidth, o.right) - half - 8; x += 18) {
     const r = { left: x - half, right: x + half, top: y - tall, bottom: y };
@@ -69,30 +69,72 @@ function splatBear() {
   setTimeout(() => head.querySelector(".snowface")?.remove(), 1600);
 }
 function begin() {
-  playing = true; score = 0; spawned = 0; ends = Date.now() + ROUND; nextAt = Date.now() + 250;
-  hud.hidden = false; hud.classList.remove("over"); $("again").hidden = true; status.textContent = ""; draw();
+  playing = true; score = 0; spawned = 0; round = null; ends = Date.now() + ROUND; nextAt = Date.now() + 250;
+  document.body.classList.add("playing"); closeBoard(); hud.hidden = false; status.textContent = ""; draw();
+  api({ start: true }).then(j => { round = j.round; }).catch(() => {});
 }
 function draw() {
   $("score").textContent = `${score} ${score === 1 ? "point" : "points"}`;
   $("clock").textContent = Math.max(0, Math.ceil((ends - Date.now()) / 1000)) + "s";
 }
+function stop() { playing = false; document.body.classList.remove("playing"); hud.hidden = true; live.slice().forEach(t => leave(t)); }
 function finish() {
-  playing = false; live.slice().forEach(t => leave(t)); nextAt = Date.now() + 4000;
+  stop(); nextAt = Date.now() + 4000;
   const record = score > best; if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
-  $("score").textContent = `${score} ${score === 1 ? "point" : "points"}`; $("clock").textContent = record ? "New best!" : `Best: ${best}`;
-  $("again").hidden = false; hud.classList.add("over"); status.textContent = `Time's up. ${$("score").textContent}. ${$("clock").textContent}`;
+  const pts = `${score} ${score === 1 ? "point" : "points"}`;
+  $("boardTitle").textContent = "Time's up!"; $("again").textContent = "Play again";
+  $("result").hidden = false; $("result").innerHTML = `<b>${pts}</b> <span>${record && score ? "New personal best!" : `Your best: ${best}`}</span>`;
+  $("saveForm").hidden = !(score > 0 && round); $("saveErr").textContent = "";
+  status.textContent = `Time's up. ${pts}.`;
+  openBoard(); if (!$("saveForm").hidden) { const f = $("first"); try { const n = JSON.parse(localStorage.getItem(NAME) || "{}"); f.value = n.first || ""; $("last").value = n.last || ""; } catch {} (f.value ? $("save") : f).focus({ preventScroll: true }); }
 }
-function quit() { playing = false; hud.hidden = true; live.slice().forEach(t => leave(t)); nextAt = Date.now() + 3000; $("play").focus({ preventScroll: true }); }
+function quit() { stop(); nextAt = Date.now() + 3000; $("play").focus({ preventScroll: true }); }
 function start() { live.slice().forEach(t => leave(t)); begin(); $("scene").scrollIntoView({ block: "nearest" }); }
+
+/* ---------- leaderboard ---------- */
+async function api(body) {
+  const r = await fetch("/api/scores", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "The leaderboard isn't available right now.");
+  return j;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function ranks(top, me) {
+  $("ranks").innerHTML = top.map(r => `<li${me && r.name === me.you && r.score === me.best ? ' class="me"' : ""}><span class="n">${r.rank}</span><span class="who">${esc(r.name)}</span><b>${r.score}</b></li>`).join("");
+  $("boardNote").textContent = !top.length ? "No scores yet. Be the first!" : me ? (me.rank <= 10 ? `You're #${me.rank}!` : `You're #${me.rank}. Keep throwing!`) : "";
+}
+function load() {
+  $("ranks").innerHTML = ""; $("boardNote").textContent = "Loading scores…";
+  api().then(j => ranks(j.top)).catch(e => { $("boardNote").textContent = e.message; });
+}
+function openBoard() { const b = $("board"); b.hidden = false; load(); }
+function closeBoard(focus) { if ($("board").hidden) return; $("board").hidden = true; if (focus) $("play").focus({ preventScroll: true }); }
+$("showBoard").onclick = () => {
+  $("boardTitle").textContent = "Leaderboard"; $("result").hidden = true; $("saveForm").hidden = true; $("again").textContent = "Start a snowball fight";
+  openBoard(); $("boardClose").focus({ preventScroll: true });
+};
+$("boardClose").onclick = () => closeBoard(true);
+$("saveForm").onsubmit = async e => {
+  e.preventDefault();
+  const first = $("first").value.trim(), last = $("last").value.trim(), err = $("saveErr"), btn = $("save");
+  if (!first || !last) { err.textContent = "Enter your first and last name."; (first ? $("last") : $("first")).focus(); return; }
+  btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
+  try {
+    const j = await api({ round, first, last, score });
+    try { localStorage.setItem(NAME, JSON.stringify({ first, last })); } catch {}
+    round = null; $("saveForm").hidden = true; ranks(j.top, j);
+  } catch (x) { err.textContent = x.message; }
+  btn.disabled = false; btn.textContent = "Save my score";
+};
 $("play").onclick = start; $("again").onclick = start; $("quit").onclick = quit;
-addEventListener("keydown", e => { if (e.key === "Escape" && !hud.hidden) quit(); });
+addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!hud.hidden) quit(); else closeBoard(true); });
 document.addEventListener("scene", survey); survey();
 document.fonts?.ready.then(survey); document.addEventListener("visibilitychange", () => { if (document.hidden && playing) finish(); });
 setInterval(() => {
   const now = Date.now();
   if (document.hidden) return;
   if (playing) { if (now >= ends) return finish(); draw(); }
-  const card = $("dayCard"); if (now < nextAt || (!playing && (!hud.hidden || (card && !card.hidden)))) return;
+  const card = $("dayCard"); if (now < nextAt || (!playing && (!$("board").hidden || (card && !card.hidden)))) return;
   if (live.length < (playing ? 4 : 1)) pop();
   nextAt = now + (playing ? 380 + 320 * (ends - now) / ROUND : 5200);
 }, 100);

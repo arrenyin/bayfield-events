@@ -26,3 +26,11 @@ Wrap any value that contains a comma in "double quotes". Save (commit) and the s
 ## Other settings
 
 `config.js` holds the headline, intro text, featured week name and start date, the draft notice (set `notice: ""` to remove it), and the Instagram and Links URLs.
+
+## Snowball fight leaderboard
+
+Scores are saved by `api/scores.js` into an Upstash Redis store connected in Vercel (project → Storage). Names show as first name and last initial. A player's best score is kept.
+
+- **Remove a name:** Vercel → Storage → open the store → Data Browser. Delete the person from the `lb` key (and `names`).
+- **Start a fresh season:** delete the `lb` and `names` keys.
+- If no store is connected, the game still works and the leaderboard says it isn't set up.

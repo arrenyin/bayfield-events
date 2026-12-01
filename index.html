@@ -26,11 +26,27 @@
     <h1 id="headline"></h1>
     <p id="introText"></p>
     <div id="countdown" hidden><p id="nextName"></p><div id="digits" role="timer" aria-live="off"></div></div>
-    <button id="play">Start a snowball fight</button>
+    <div class="gamebtns"><button id="play">Start a snowball fight</button><button id="showBoard" class="textbtn">Leaderboard</button></div>
   </div>
   <div class="scene" id="scene"></div>
 </header>
-<div id="hud" hidden><b id="score"></b><span id="clock"></span><button id="again" hidden>Play again</button><button id="quit" aria-label="End the snowball fight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="hud" hidden><b id="score"></b><span id="clock"></span><button id="quit" aria-label="End the snowball fight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<section class="board" id="board" aria-labelledby="boardTitle" hidden>
+  <button class="x" id="boardClose" aria-label="Close leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <h2 id="boardTitle">Leaderboard</h2>
+  <p class="result" id="result" hidden></p>
+  <form id="saveForm" hidden novalidate>
+    <p class="ask">Put your score on the leaderboard</p>
+    <div class="names"><label>First name<input id="first" name="first" autocomplete="given-name" maxlength="20" required></label><label>Last name<input id="last" name="last" autocomplete="family-name" maxlength="20" required></label></div>
+    <p class="hint">Shows as your first name and last initial.</p>
+    <p class="err" id="saveErr" role="alert"></p>
+    <button type="submit" id="save">Save my score</button>
+  </form>
+  <h3 id="topTitle">Top 10</h3>
+  <ol class="ranks" id="ranks"></ol>
+  <p class="note" id="boardNote" role="status"></p>
+  <button id="again">Play again</button>
+</section>
 <p class="sr" id="gameStatus" role="status"></p>
 <main>
   <section class="schedule" id="schedule">
