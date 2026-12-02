@@ -50,7 +50,7 @@ button:active:not(:disabled):not(.stop),.act:active{transform:scale(.97)}
 .ev[open] summary>svg{transform:rotate(180deg)}
 .more{padding:0 4px 24px 192px;max-width:860px;overflow-wrap:anywhere}
 .ev .info>*{display:block;width:fit-content;max-width:100%}
-.status{background:#ffe6b5;color:#593b00;font-weight:700;padding:2px 12px;border-radius:99px;margin-top:6px;font-size:.95rem}
+.status{background:#ffe6b5;color:#593b00;font-weight:700;padding:2px 12px;border-radius:10px;max-width:100%;margin-top:6px;font-size:.95rem}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .act.main{background:var(--navy);color:#fff}
 .live{background:var(--navy);color:#fff}
