@@ -205,6 +205,7 @@ function openCard(i) {
   document.querySelectorAll(".stop").forEach((x, n) => x.setAttribute("aria-expanded", n === i));
   const W = box.clientWidth, half = card.offsetWidth / 2, room = Math.max(half + 16, Math.min(W - half - 16, b.offsetLeft));
   card.style.left = room + "px";
+  card.style.transformOrigin = `${b.offsetLeft - room + half}px top`;
   card.style.top = b.offsetTop + 34 + "px";
 }
 function closeCard(focus) {

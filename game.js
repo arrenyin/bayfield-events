@@ -1,6 +1,7 @@
 // Snowball fight: things pop up around the hill, hit them for points. Listens to snowball.js for throws.
 (() => {
 const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
+let bar;
 const ROUND = 30000, KEY = "bayfield-snowball-best", NAME = "bayfield-snowball-name";
 const KINDS = {
   snowman: { pts: 1, stay: 2300, art: '<path d="M14 40 4 32M50 40l10-8" stroke="#6b4128" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="58" r="19" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><circle cx="32" cy="32" r="14" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><path d="M20 42q12 7 24 0l1 6q-13 7-26 0Z" fill="#ffbd4a"/><path d="M42 46l6 12-7 2-4-12Z" fill="#ffbd4a"/><path d="M19 19h26v4H19zM23 5h18v15H23z" fill="#262a63"/><path d="M23 14h18v4H23z" fill="#ffbd4a"/><circle cx="27" cy="30" r="2" fill="#262a63"/><circle cx="37" cy="30" r="2" fill="#262a63"/><path d="m32 33 12 3-12 2Z" fill="#e8843c"/><circle cx="32" cy="57" r="2" fill="#262a63"/><circle cx="32" cy="65" r="2" fill="#262a63"/>' },
@@ -71,13 +72,14 @@ function splatBear() {
 function begin() {
   playing = true; score = 0; spawned = 0; round = null; ends = Date.now() + ROUND; nextAt = Date.now() + 250;
   document.body.classList.add("playing"); closeBoard(); hud.hidden = false; status.textContent = ""; draw();
+  bar = $("timebar").animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 100% 0 0)" }], { duration: ROUND, easing: "linear", fill: "forwards" });
   api({ start: true }).then(j => { round = j.round; }).catch(() => {});
 }
 function draw() {
   $("score").textContent = `${score} ${score === 1 ? "point" : "points"}`;
   $("clock").textContent = Math.max(0, Math.ceil((ends - Date.now()) / 1000)) + "s";
 }
-function stop() { playing = false; document.body.classList.remove("playing"); hud.hidden = true; live.slice().forEach(t => leave(t)); }
+function stop() { if (bar) bar.cancel(); playing = false; document.body.classList.remove("playing"); hud.hidden = true; live.slice().forEach(t => leave(t)); }
 function finish() {
   stop(); nextAt = Date.now() + 4000;
   const record = score > best; if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
@@ -100,7 +102,7 @@ async function api(body) {
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function ranks(top, me) {
-  $("ranks").innerHTML = top.map(r => `<li${me && r.name === me.you && r.score === me.best ? ' class="me"' : ""}><span class="n">${r.rank}</span><span class="who">${esc(r.name)}</span><b>${r.score}</b></li>`).join("");
+  $("ranks").innerHTML = top.map((r, i) => `<li style="--i:${i}"${me && r.name === me.you && r.score === me.best ? ' class="me"' : ""}><span class="n">${r.rank}</span><span class="who">${esc(r.name)}</span><b>${r.score}</b></li>`).join("");
   $("boardNote").textContent = !top.length ? "No scores yet. Be the first!" : me ? (me.rank <= 10 ? `You're #${me.rank}!` : `You're #${me.rank}. Keep throwing!`) : "";
 }
 function load() {
