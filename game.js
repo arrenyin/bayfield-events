@@ -1,12 +1,12 @@
 // Snowball fight: things pop up around the hill, hit them for points. Listens to snowball.js for throws.
 (() => {
 const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
-let bar;
+let bar, keys = false; // keys: this round was started from the keyboard
 const ROUND = 30000, KEY = "bayfield-snowball-best", NAME = "bayfield-snowball-name";
 const KINDS = {
-  snowman: { pts: 1, stay: 2300, art: '<path d="M14 40 4 32M50 40l10-8" stroke="#6b4128" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="58" r="19" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><circle cx="32" cy="32" r="14" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><path d="M20 42q12 7 24 0l1 6q-13 7-26 0Z" fill="#ffbd4a"/><path d="M42 46l6 12-7 2-4-12Z" fill="#ffbd4a"/><path d="M19 19h26v4H19zM23 5h18v15H23z" fill="#262a63"/><path d="M23 14h18v4H23z" fill="#ffbd4a"/><circle cx="27" cy="30" r="2" fill="#262a63"/><circle cx="37" cy="30" r="2" fill="#262a63"/><path d="m32 33 12 3-12 2Z" fill="#e8843c"/><circle cx="32" cy="57" r="2" fill="#262a63"/><circle cx="32" cy="65" r="2" fill="#262a63"/>' },
-  penguin: { pts: 2, stay: 1700, art: '<path d="M12 46Q4 52 5 62L15 58ZM52 46q8 6 7 16l-10-4Z" fill="#262a63"/><path d="M32 8Q50 8 51 32L54 76H10l3-44Q14 8 32 8Z" fill="#33387e"/><path d="M32 40q15 2 16 20v16H16V60q1-18 16-20Z" fill="#fff"/><path d="M32 22q5-7 11-3 6 5 2 14-4 7-13 7t-13-7q-4-9 2-14 6-4 11 3Z" fill="#fff"/><circle cx="25" cy="27" r="2.600" fill="#1b1e50"/><circle cx="39" cy="27" r="2.600" fill="#1b1e50"/><path d="M26 32h12l-6 7Z" fill="#ffbd4a"/><path d="M14 41q18 8 36 0v6q-18 8-36 0Z" fill="#c7c8cd"/><path d="M42 47l5 12-7 1-3-12Z" fill="#c7c8cd"/>' },
-  star: { pts: 5, stay: 1250, art: '<path d="m32 10 7.500 16 17.500 2-13 12 3.500 17.500L32 49l-15.500 8.500L20 40 7 28l17.500-2Z" fill="#ffbd4a" stroke="#262a63" stroke-width="3" stroke-linejoin="round"/><path d="M27 33v4M37 33v4M28 41q4 4 8 0" fill="none" stroke="#262a63" stroke-width="2.600" stroke-linecap="round"/>' }
+  snowman: { name: "Snowman", pts: 1, stay: 2300, art: '<path d="M14 40 4 32M50 40l10-8" stroke="#6b4128" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="58" r="19" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><circle cx="32" cy="32" r="14" fill="#fff" stroke="#8f99d3" stroke-width="2.500"/><path d="M20 42q12 7 24 0l1 6q-13 7-26 0Z" fill="#ffbd4a"/><path d="M42 46l6 12-7 2-4-12Z" fill="#ffbd4a"/><path d="M19 19h26v4H19zM23 5h18v15H23z" fill="#262a63"/><path d="M23 14h18v4H23z" fill="#ffbd4a"/><circle cx="27" cy="30" r="2" fill="#262a63"/><circle cx="37" cy="30" r="2" fill="#262a63"/><path d="m32 33 12 3-12 2Z" fill="#e8843c"/><circle cx="32" cy="57" r="2" fill="#262a63"/><circle cx="32" cy="65" r="2" fill="#262a63"/>' },
+  penguin: { name: "Penguin", pts: 2, stay: 1700, art: '<path d="M12 46Q4 52 5 62L15 58ZM52 46q8 6 7 16l-10-4Z" fill="#262a63"/><path d="M32 8Q50 8 51 32L54 76H10l3-44Q14 8 32 8Z" fill="#33387e"/><path d="M32 40q15 2 16 20v16H16V60q1-18 16-20Z" fill="#fff"/><path d="M32 22q5-7 11-3 6 5 2 14-4 7-13 7t-13-7q-4-9 2-14 6-4 11 3Z" fill="#fff"/><circle cx="25" cy="27" r="2.600" fill="#1b1e50"/><circle cx="39" cy="27" r="2.600" fill="#1b1e50"/><path d="M26 32h12l-6 7Z" fill="#ffbd4a"/><path d="M14 41q18 8 36 0v6q-18 8-36 0Z" fill="#c7c8cd"/><path d="M42 47l5 12-7 1-3-12Z" fill="#c7c8cd"/>' },
+  star: { name: "Star", pts: 5, stay: 1250, art: '<path d="m32 10 7.500 16 17.500 2-13 12 3.500 17.500L32 49l-15.500 8.500L20 40 7 28l17.500-2Z" fill="#ffbd4a" stroke="#262a63" stroke-width="3" stroke-linejoin="round"/><path d="M27 33v4M37 33v4M28 41q4 4 8 0" fill="none" stroke="#262a63" stroke-width="2.600" stroke-linecap="round"/>' }
 };
 const layer = document.createElement("div"); layer.className = "targets"; layer.setAttribute("aria-hidden", "true");
 const hud = $("hud"), status = $("gameStatus");
@@ -38,13 +38,15 @@ function pop() {
   if (!open.length) return;
   const s = open[Math.random() * open.length | 0], roll = Math.random(), kind = playing && ++spawned % 9 === 0 ? "star" : roll < .4 ? "penguin" : "snowman", k = KINDS[kind];
   const el = document.createElement("div"); el.className = "target"; el.style.cssText = `left:${s.x}px;top:${s.y}px;width:${s.half * 2}px;height:${s.tall}px`;
-  el.innerHTML = `<div class="peek"><svg viewBox="0 0 64 72">${k.art}</svg></div><svg class="drift" viewBox="0 0 72 18"><path d="M0 18Q4 8 14 9 20 1 32 6 44 0 54 8 66 6 72 18Z" fill="#fff" stroke="#b9c3ec" stroke-width="2"/></svg>`;
+  el.innerHTML = `<div class="peek"><svg viewBox="0 0 64 72">${k.art}</svg></div><svg class="drift" viewBox="0 0 72 18"><path d="M0 18Q4 8 14 9 20 1 32 6 44 0 54 8 66 6 72 18Z" fill="#fff" stroke="#b9c3ec" stroke-width="2"/></svg>${playing ? `<button class="aim" type="button" aria-label="${k.name}, ${k.pts} ${k.pts === 1 ? "point" : "points"}"></button>` : ""}`;
   layer.append(el); el.getBoundingClientRect(); el.classList.add("up");
   const left = playing ? Math.max(0, ends - Date.now()) / ROUND : 1;
-  const t = { el, s, k, gone: false }; live.push(t); t.timer = setTimeout(() => leave(t), playing ? k.stay * (.65 + .35 * left) : 4200);
+  const t = { el, s, k, gone: false }; live.push(t); t.timer = setTimeout(() => leave(t), playing ? k.stay * (.65 + .35 * left) * (keys ? 1.8 : 1) : 4200);
+  if (keys && !layer.contains(document.activeElement)) aimNext();
 }
 function leave(t, how = "down") {
-  if (t.gone) return; t.gone = true; clearTimeout(t.timer); live = live.filter(x => x !== t);
+  if (t.gone) return; const had = t.el.contains(document.activeElement); t.gone = true; clearTimeout(t.timer); live = live.filter(x => x !== t);
+  if (had) aimNext();
   t.el.classList.remove("up"); t.el.classList.add(how); setTimeout(() => t.el.remove(), 420);
 }
 addEventListener("snowball", ev => {
@@ -59,6 +61,22 @@ addEventListener("snowball", ev => {
   const head = $("head"), r = head?.getBoundingClientRect();
   if (r && d.x > r.left - 4 && d.x < r.right + 4 && d.y > r.top - 4 && d.y < r.bottom + 4) { d.quick = true; setTimeout(splatBear, wait); }
 });
+// Keyboard play: Tab moves between targets, Enter or Space throws at the focused one.
+function aimNext() {
+  const t = live.find(t => !t.aimed && !t.gone);
+  (t ? t.el.querySelector(".aim") : playing ? $("quit") : $("play"))?.focus({ preventScroll: true });
+}
+layer.addEventListener("click", e => {
+  const b = e.target.closest(".aim"); if (!b || !window.throwSnowball) return;
+  const r = b.getBoundingClientRect(); window.throwSnowball(r.left + r.width / 2, r.top + r.height * .6);
+  aimNext();
+});
+addEventListener("keydown", e => {
+  if (!playing || e.key !== "Tab") return;
+  const stops = [...live.filter(t => !t.aimed).map(t => t.el.querySelector(".aim")).filter(Boolean), $("quit")];
+  const i = stops.indexOf(document.activeElement); e.preventDefault();
+  stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus({ preventScroll: true });
+});
 function hit(t) {
   if (playing) { score += t.k.pts; draw(); }
   const n = document.createElement("b"); n.className = "plus"; n.textContent = "+" + t.k.pts; n.style.left = t.s.x + "px"; n.style.top = t.s.y - t.s.tall + "px";
@@ -71,7 +89,9 @@ function splatBear() {
 }
 function begin() {
   playing = true; score = 0; spawned = 0; round = null; ends = Date.now() + ROUND; nextAt = Date.now() + 250;
-  document.body.classList.add("playing"); closeBoard(); hud.hidden = false; status.textContent = ""; draw();
+  document.body.classList.add("playing"); closeBoard(); hud.hidden = false; draw();
+  layer.removeAttribute("aria-hidden"); $("keyhint").hidden = !keys;
+  status.textContent = keys ? "Snowball fight started. Press Tab to move between targets and Enter to throw. Escape ends it." : "";
   bar = $("timebar").animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 100% 0 0)" }], { duration: ROUND, easing: "linear", fill: "forwards" });
   api({ start: true }).then(j => { round = j.round; }).catch(() => {});
 }
@@ -79,7 +99,7 @@ function draw() {
   $("score").textContent = `${score} ${score === 1 ? "point" : "points"}`;
   $("clock").textContent = Math.max(0, Math.ceil((ends - Date.now()) / 1000)) + "s";
 }
-function stop() { if (bar) bar.cancel(); playing = false; document.body.classList.remove("playing"); hud.hidden = true; live.slice().forEach(t => leave(t)); }
+function stop() { if (bar) bar.cancel(); playing = false; keys = false; layer.setAttribute("aria-hidden", "true"); document.body.classList.remove("playing"); hud.hidden = true; live.slice().forEach(t => leave(t)); }
 function finish() {
   stop(); nextAt = Date.now() + 4000;
   const record = score > best; if (record) { best = score; try { localStorage.setItem(KEY, best); } catch {} }
@@ -91,7 +111,7 @@ function finish() {
   openBoard(); if (!$("saveForm").hidden) { const f = $("first"); try { const n = JSON.parse(localStorage.getItem(NAME) || "{}"); f.value = n.first || ""; $("last").value = n.last || ""; } catch {} (f.value ? $("save") : f).focus({ preventScroll: true }); }
 }
 function quit() { stop(); nextAt = Date.now() + 3000; $("play").focus({ preventScroll: true }); }
-function start() { live.slice().forEach(t => leave(t)); begin(); $("scene").scrollIntoView({ block: "nearest" }); }
+function start(e) { live.slice().forEach(t => leave(t)); keys = !!e && e.detail === 0; begin(); if (keys) $("quit").focus({ preventScroll: true }); $("scene").scrollIntoView({ block: "nearest" }); }
 
 /* ---------- leaderboard ---------- */
 async function api(body) {
@@ -137,7 +157,7 @@ setInterval(() => {
   if (document.hidden) return;
   if (playing) { if (now >= ends) return finish(); draw(); }
   const card = $("dayCard"); if (now < nextAt || (!playing && (!$("board").hidden || (card && !card.hidden)))) return;
-  if (live.length < (playing ? 4 : 1)) pop();
+  if (live.length < (playing ? (keys ? 3 : 4) : 1)) pop();
   nextAt = now + (playing ? 380 + 320 * (ends - now) / ROUND : 5200);
 }, 100);
 })();

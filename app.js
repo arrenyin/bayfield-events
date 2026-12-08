@@ -72,7 +72,7 @@ function load(csv) {
 const when = e => e.allDay ? "All day" : e.start == null ? "Time TBA" : fmtTime(e.start) + (e.end ? " – " + fmtTime(e.end % 1440) : "");
 function row(e) {
   const past = e.until && e.until < Date.now(), link = /^https?:\/\//i.test(e.signup || "") ? e.signup : "";
-  return `<details class="ev${past ? " past" : ""}" data-id="${e.id}"><summary><span class="ico">${eventIcon(e.title)}</span><time${e.date ? ` datetime="${e.date}${e.start != null ? `T${pad(e.start / 60 | 0)}:${pad(e.start % 60)}` : ""}"` : ""}>${when(e)}</time><div class="info"><h4>${esc(e.title)}</h4><span class="place">${esc(e.location || "Location TBA")}</span>${e.status ? `<span class="status">${esc(e.status)}</span>` : ""}<span class="status live" hidden></span></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary><div class="more"><p>${esc(e.description)}</p><div class="acts">${link ? `<a class="act main" target="_blank" rel="noopener" href="${esc(link)}">Sign up</a>` : ""}${past ? "" : e.date ? `<a class="act" target="_blank" rel="noopener" href="${esc(gcal(e))}">Google Calendar</a><button class="act" data-ics="${e.id}">Apple / Outlook</button>` : `<span>Add to calendar opens once the date is announced.</span>`}</div></div></details>`;
+  return `<details class="ev${past ? " past" : ""}" data-id="${e.id}"><summary><span class="ico">${eventIcon(e.title)}</span><time${e.date ? ` datetime="${e.date}${e.start != null ? `T${pad(e.start / 60 | 0)}:${pad(e.start % 60)}` : ""}"` : ""}>${when(e)}</time><div class="info"><h4>${esc(e.title)}</h4><span class="place">${esc(e.location || "Location TBA")}</span>${e.status ? `<span class="status">${esc(e.status)}</span>` : ""}<span class="status live" hidden></span></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary><div class="more"><p>${esc(e.description)}</p>${/outdoor/i.test(e.type + " " + e.location) ? `<p class="cold">Outdoors: dress warmly. This may move, change or be cancelled because of weather.</p>` : ""}<div class="acts">${link ? `<a class="act main" target="_blank" rel="noopener" href="${esc(link)}">Sign up</a>` : ""}${past ? "" : e.date ? `<a class="act" target="_blank" rel="noopener" href="${esc(gcal(e))}">Google Calendar</a><button class="act" data-ics="${e.id}">Apple / Outlook</button>` : `<span>Add to calendar opens once the date is announced.</span>`}</div></div></details>`;
 }
 const stamp = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
 const span = e => e.start == null ? [e.date.replace(/-/g, ""), addDays(e.date, 1).replace(/-/g, "")] : [stamp(e.at), stamp(e.end ? e.until : e.at + 36e5)];
@@ -276,9 +276,10 @@ function snowfall() {
 }
 
 /* ---------- start ---------- */
-$("hall").textContent = S.hall; $("headline").textContent = S.headline; $("introText").textContent = S.intro;
+$("hall").textContent = S.hall; $("brandImg").alt = `${S.hall} home`; $("headline").textContent = S.headline; $("introText").textContent = S.intro;
 document.title = `${S.hall} Events`; $("ig").href = S.instagram; $("links").href = S.links;
 if (S.notice) { $("notice").hidden = false; $("notice").textContent = S.notice; }
+if (S.weather) { $("weather").hidden = false; $("weather").textContent = S.weather; }
 new ResizeObserver(() => { if ($("scene").clientWidth !== sceneW) scene(); }).observe($("scene")); setInterval(tick, 1000); setInterval(live, 20000); load(window.BACKUP_CSV); snowfall();
 // Live list: the Google Sheet if one is set, otherwise events.csv. The backup copy shows first and stays if this fails.
 fetch(S.sheetUrl || "events.csv", { cache: "no-cache" }).then(r => r.ok ? r.text() : Promise.reject()).then(t => { if (!parseCSV(t).length) throw 0; if (t !== window.BACKUP_CSV) load(t); }).catch(() => { if (!S.sheetUrl) return; $("notice").hidden = false; $("notice").textContent = "Couldn't load the latest schedule, so this is a saved copy. Refresh to try again."; });

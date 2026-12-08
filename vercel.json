@@ -1,0 +1,4 @@
+{
+  "rewrites": [{ "source": "/schedule", "destination": "/api/schedule" }],
+  "functions": { "api/schedule.js": { "includeFiles": "{events.csv,config.js}" } }
+}

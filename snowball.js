@@ -96,4 +96,5 @@ addEventListener("pointerup", e => {
   if (tap) toss(e.clientX, e.clientY);
 });
 addEventListener("resize", size); size();
+window.throwSnowball = toss; // game.js uses this for keyboard throws
 })();

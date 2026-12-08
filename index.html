@@ -19,18 +19,18 @@
 <header class="hero">
   <canvas id="snow" aria-hidden="true"></canvas>
   <nav class="top" aria-label="Main">
-    <a class="brand" href="#top"><img src="assets/bear.png" width="48" height="48" alt=""><span id="hall"></span></a>
+    <a class="brand" href="#top"><img id="brandImg" src="assets/bear.png" width="48" height="48" alt="Bayfield Hall home"><span id="hall" aria-hidden="true">Bayfield Hall</span></a>
     <div><a href="#schedule">Schedule</a><a id="ig">Instagram</a><a id="links">Links</a></div>
   </nav>
   <div class="intro" id="top">
-    <h1 id="headline"></h1>
+    <h1 id="headline">Frost Week</h1>
     <p id="introText"></p>
     <div id="countdown" hidden><p id="nextName"></p><div id="digits" role="timer" aria-live="off"></div></div>
     <div class="gamebtns"><button id="play">Start a snowball fight</button><button id="showBoard" class="textbtn">Leaderboard</button></div>
   </div>
   <div class="scene" id="scene"></div>
 </header>
-<div id="hud" hidden><b id="score"></b><span id="clock"></span><i id="timebar" aria-hidden="true"></i><button id="quit" aria-label="End the snowball fight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="hud" hidden><b id="score"></b><span id="clock"></span><span id="keyhint" hidden>Tab to aim, Enter to throw</span><i id="timebar" aria-hidden="true"></i><button id="quit" aria-label="End the snowball fight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 <section class="board" id="board" aria-labelledby="boardTitle" hidden>
   <button class="x" id="boardClose" aria-label="Close leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   <h2 id="boardTitle">Leaderboard</h2>
@@ -50,15 +50,16 @@
 <p class="sr" id="gameStatus" role="status"></p>
 <main>
   <section class="schedule" id="schedule">
-    <h2 id="schedTitle"></h2>
+    <h2 id="schedTitle">Frost Week schedule</h2>
+    <noscript><p class="nojs">The interactive schedule needs JavaScript. <a href="/schedule">Read the plain-text schedule</a> instead.</p></noscript>
     <p class="notice" id="notice" hidden></p>
+    <p class="weather" id="weather" hidden></p>
     <div class="blocks" id="results"></div>
     <div id="others" hidden><h2>Also around the hall</h2><div class="blocks" id="otherResults"></div></div>
     <p class="back"><a class="act" href="#top">Back to the hill</a></p>
   </section>
 </main>
-<footer><img src="assets/bear.png" width="64" height="64" alt=""><p>Made by Bayfield Residents' Council. Tap any empty spot to throw a snowball.</p></footer>
-<noscript><p class="nojs">Turn on JavaScript to see the schedule, or check @westernubayfieldhall on Instagram.</p></noscript>
+<footer><img src="assets/bear.png" width="64" height="64" alt=""><p>Made by Bayfield Residents' Council. Tap any empty spot to throw a snowball.</p><p><a href="/schedule">Plain-text schedule</a></p></footer>
 <script src="config.js"></script>
 <script src="events-backup.js"></script>
 <script src="icons.js"></script>
